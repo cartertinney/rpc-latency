@@ -27,5 +27,6 @@ To test a different version pair, use the helper script to update both the
 | 1.0.2                       | 1.0.0                           | _TBD_     | _TBD_       | _TBD_    | _TBD_          | _TBD_        | Pre-2607 |
 
 
-> Environment: results depend on the host (this POC runs k3d on Docker under WSL2),
-> so only compare rows collected on the same machine/setup.
+> Environment: results depend on the host so only compare rows collected on the same machine/setup. Recommend using a non-burstable cloud VM for testing to avoid thermal throttling, background tasks, and CPU boosts and other confounds.
+>
+> These results were from a Standard_F4s_v2 Azure VM with Ubuntu 22.04
