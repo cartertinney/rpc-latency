@@ -152,8 +152,12 @@ async fn invoke_once(
     }
 }
 
-/// Log mean, median, variance, standard deviation, and p99 of the collected
-/// round-trip samples (in milliseconds).
+/// Log summary statistics for the collected round-trip samples (in milliseconds):
+/// mean, median, variance, std dev, a percentile spread (min/p90/p95/p99/max),
+/// the fraction over 10 ms, and a bucketed latency histogram. The percentile
+/// spread and histogram exist to reveal bimodal / heavy-tailed distributions
+/// (e.g. a Nagle + delayed-ACK stall cluster around ~40 ms) that the mean alone
+/// hides.
 fn report_stats(samples: &[f64]) {
     if samples.is_empty() {
         log::info!("No round-trip samples collected.");
@@ -170,11 +174,18 @@ fn report_stats(samples: &[f64]) {
         (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0
     };
 
-    // p99 via nearest-rank on the sorted samples.
-    let p99_idx = (((99.0 / 100.0) * n as f64).ceil() as usize)
-        .saturating_sub(1)
-        .min(n - 1);
-    let p99 = sorted[p99_idx];
+    // Percentiles via nearest-rank on the sorted samples.
+    let percentile = |p: f64| -> f64 {
+        let idx = ((p / 100.0 * n as f64).ceil() as usize)
+            .saturating_sub(1)
+            .min(n - 1);
+        sorted[idx]
+    };
+    let min = sorted[0];
+    let max = sorted[n - 1];
+    let p90 = percentile(90.0);
+    let p95 = percentile(95.0);
+    let p99 = percentile(99.0);
 
     // Sample variance (Bessel's correction, n-1); undefined for a single sample.
     let variance = if n > 1 {
@@ -184,10 +195,66 @@ fn report_stats(samples: &[f64]) {
     };
     let std_dev = variance.sqrt();
 
+    // Fraction over 10 ms — a simple gauge of how many requests were "stalled".
+    let over_10ms = samples.iter().filter(|&&x| x > 10.0).count();
+    let over_10ms_pct = 100.0 * over_10ms as f64 / n as f64;
+
     log::info!("--- Round-trip stats over {n} poke(s) ---");
     log::info!("Mean:     {mean:.3} ms");
     log::info!("Median:   {median:.3} ms");
     log::info!("p99:      {p99:.3} ms");
     log::info!("Variance: {variance:.3} ms^2");
     log::info!("Std dev:  {std_dev:.3} ms");
+    log::info!("Min:      {min:.3} ms");
+    log::info!("p90:      {p90:.3} ms");
+    log::info!("p95:      {p95:.3} ms");
+    log::info!("Max:      {max:.3} ms");
+    log::info!("> 10 ms:  {over_10ms} ({over_10ms_pct:.1}%)");
+
+    report_histogram(&sorted);
 }
+
+/// Log a bucketed histogram of the (already sorted) round-trip samples, so the
+/// shape of the distribution — e.g. a bimodal fast/slow split — is visible.
+fn report_histogram(sorted: &[f64]) {
+    // Upper bounds of the buckets; the final bucket catches everything >= the last.
+    const EDGES: [f64; 8] = [0.0, 2.0, 5.0, 10.0, 20.0, 30.0, 40.0, 50.0];
+    let n = sorted.len();
+    let mut counts = [0usize; EDGES.len()]; // last entry = ">= 50 ms" overflow
+
+    for &v in sorted {
+        let mut placed = false;
+        for i in 0..EDGES.len() - 1 {
+            if v >= EDGES[i] && v < EDGES[i + 1] {
+                counts[i] += 1;
+                placed = true;
+                break;
+            }
+        }
+        if !placed {
+            counts[EDGES.len() - 1] += 1;
+        }
+    }
+
+    let max_count = counts.iter().copied().max().unwrap_or(0);
+    let bar_width = 40usize;
+
+    log::info!("Latency histogram:");
+    for i in 0..EDGES.len() {
+        let label = if i < EDGES.len() - 1 {
+            format!("[{:>3.0}, {:>3.0}) ms", EDGES[i], EDGES[i + 1])
+        } else {
+            format!(">= {:>3.0} ms    ", EDGES[i])
+        };
+        let count = counts[i];
+        let pct = 100.0 * count as f64 / n as f64;
+        let bar_len = if max_count > 0 {
+            count * bar_width / max_count
+        } else {
+            0
+        };
+        let bar = "#".repeat(bar_len);
+        log::info!("  {label}: {bar} {count} ({pct:.1}%)");
+    }
+}
+
