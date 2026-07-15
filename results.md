@@ -23,7 +23,7 @@ To test a different version pair, use the helper script to update both the
 | `azure_iot_operations_mqtt` | `azure_iot_operations_protocol` | Mean (ms) | Median (ms) | p99 (ms) | Variance (ms²) | Std dev (ms) | Notes |
 | --------------------------- | ------------------------------- | --------- | ----------- | -------- | -------------- | ------------ | ----- |
 | 1.1.1                       | 1.1.0                           | _TBD_     | _TBD_       | _TBD_    | _TBD_          | _TBD_        | Post-2607 |
-| 1.1.0                       | 1.0.1                           | 3.955     | 3.761       | 7.825    | 2.033          | 1.426        | 2607 Release |
+| 1.1.0                       | 1.0.1                           | _TBD_     | _TBD_       | _TBD_    | _TBD_          | _TBD_        | 2607 Release |
 | 1.0.2                       | 1.0.0                           | _TBD_     | _TBD_       | _TBD_    | _TBD_          | _TBD_        | Pre-2607 |
 
 
