@@ -46,7 +46,9 @@ esac
 # --- Base packages ---------------------------------------------------------
 log "Updating apt and installing base packages (curl, ca-certificates)..."
 $SUDO apt-get update -y
-$SUDO apt-get install -y curl ca-certificates
+# build-essential (cc/linker), pkg-config + libssl-dev (for the openssl-sys
+# dependency of azure_iot_operations_mqtt), git, and curl/certs.
+$SUDO apt-get install -y curl ca-certificates git build-essential pkg-config libssl-dev
 
 # --- Docker Engine ---------------------------------------------------------
 if command -v docker >/dev/null 2>&1; then
