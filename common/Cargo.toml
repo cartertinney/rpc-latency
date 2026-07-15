@@ -1,0 +1,8 @@
+[package]
+name = "common"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+azure_iot_operations_protocol.workspace = true
+thiserror.workspace = true

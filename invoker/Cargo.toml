@@ -1,0 +1,12 @@
+[package]
+name = "invoker"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+common = { path = "../common" }
+azure_iot_operations_mqtt.workspace = true
+azure_iot_operations_protocol.workspace = true
+tokio.workspace = true
+log.workspace = true
+env_logger.workspace = true
