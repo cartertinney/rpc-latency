@@ -6,9 +6,9 @@ compared across Azure IoT Operations SDK dependency versions.
 ## How to reproduce
 
 1. Deploy the broker: `./deploy-mq.sh`
-2. Start the executor: `cargo run -p executor`
-3. Run 10,000 pokes: `cargo run -p invoker -- 10000`
-4. Record the stats (mean / median / p99 / variance / std dev) from the invoker's
+2. Run 10,000 pokes: `./run_test.sh 10000` (builds release, runs executor +
+   invoker, stops the executor when done).
+3. Record the stats (mean / median / p99 / variance / std dev) from the invoker's
    end-of-run output.
 
 To test a different version pair, use the helper script to update both the

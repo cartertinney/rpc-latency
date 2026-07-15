@@ -15,7 +15,7 @@ It consists of:
 
 ```
 deploy-mq.sh        # deploy the AIO MQ broker on a fresh k3d cluster
-cleanup.sh          # delete the k3d cluster (full teardown)
+teardown-mq.sh      # delete the k3d cluster (full teardown)
 prereq-check.sh     # validate the environment has everything required
 Cargo.toml          # Rust workspace
 common/             # shared RPC command definitions (topics, payloads)
@@ -79,13 +79,25 @@ Env overrides:
 
 ## Run the invoker and executor
 
-With the broker running, start each binary in its own terminal:
+The easiest way is the wrapper script, which builds both in release mode, starts
+the executor, runs the invoker, and stops the executor automatically when the
+invoker finishes (no terminal juggling):
+
+```bash
+./run_test.sh 10000   # 10,000 pokes, then both shut down
+./run_test.sh         # run until Ctrl-C
+```
+
+Or run each binary manually in its own terminal:
 
 ```bash
 cargo run -p executor         # subscribes and responds to 'poke' requests
 cargo run -p invoker          # invokes 'poke' back-to-back, indefinitely
 cargo run -p invoker -- 10000   # invokes 'poke' 10000 times, then exits
 ```
+
+> For latency measurement use release builds (`run_test.sh` does this
+> automatically); debug builds are significantly slower and noisier.
 
 The invoker takes an optional positional argument for the number of pokes to send;
 omit it to run indefinitely (Ctrl-C to stop). Pokes are sent back-to-back (no
@@ -115,8 +127,8 @@ the invoker and executor cannot drift:
 ## Tear down
 
 ```bash
-./cleanup.sh [cluster-name]        # deletes the k3d cluster and everything in it
+./teardown-mq.sh [cluster-name]        # deletes the k3d cluster and everything in it
 ```
 
-Optional: `PRUNE_CHART=1 ./cleanup.sh` also runs `helm uninstall aio-broker` first
+Optional: `PRUNE_CHART=1 ./teardown-mq.sh` also runs `helm uninstall aio-broker` first
 (normally unnecessary, since deleting the cluster removes everything).

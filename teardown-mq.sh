@@ -6,7 +6,7 @@
 # host port (1883). This is the fast, complete cleanup.
 #
 # Usage:
-#   ./cleanup.sh [cluster-name]
+#   ./teardown-mq.sh [cluster-name]
 #
 # Env overrides (kept in sync with deploy-mq.sh):
 #   CLUSTER_NAME   (default: mq-cluster — or pass as $1)
